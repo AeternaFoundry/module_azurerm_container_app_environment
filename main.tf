@@ -28,6 +28,16 @@ resource "azurerm_container_app_environment" "container_app_environments" {
     }
   }
 
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
+
   dynamic "workload_profile" {
     for_each = each.value.workload_profile != null ? each.value.workload_profile : []
     content {
