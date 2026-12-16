@@ -69,6 +69,22 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.container_app_environments : (
+        (v.dapr_application_insights_connection_string_key_vault_id == null) == (v.dapr_application_insights_connection_string_key_vault_secret_name == null)
+      )
+    ])
+    error_message = "must set both dapr_application_insights_connection_string_key_vault_id and dapr_application_insights_connection_string_key_vault_secret_name, or neither"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environments : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environments : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -109,10 +125,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.container_app_environments : (
+        v.log_analytics_workspace_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.log_analytics_workspace_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environments : (
         v.logs_destination == null || (contains(["azure-monitor", "log-analytics"], v.logs_destination))
       )
     ])
-    error_message = "must be one of: azure-monitor, log-analytics"
+    error_message = "must be one of: \"azure-monitor\", \"log-analytics\""
   }
   validation {
     condition = alltrue([
@@ -149,10 +173,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.container_app_environments : (
+        v.infrastructure_subnet_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.infrastructure_subnet_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environments : (
         v.public_network_access == null || (contains(["Disabled", "Enabled"], v.public_network_access))
       )
     ])
-    error_message = "must be one of: Disabled, Enabled"
+    error_message = "must be one of: \"Disabled\", \"Enabled\""
   }
   validation {
     condition = alltrue([
@@ -168,7 +200,7 @@ EOT
         v.workload_profile == null || alltrue([for item in v.workload_profile : (contains(["Consumption", "Consumption-GPU-NC24-A100", "Consumption-GPU-NC8as-T4", "D4", "D8", "D16", "D32", "E4", "E8", "E16", "E32", "NC24-A100", "NC48-A100", "NC96-A100"], item.workload_profile_type))])
       )
     ])
-    error_message = "must be one of: Consumption, Consumption-GPU-NC24-A100, Consumption-GPU-NC8as-T4, D4, D8, D16, D32, E4, E8, E16, E32, NC24-A100, NC48-A100, NC96-A100"
+    error_message = "must be one of: \"Consumption\", \"Consumption-GPU-NC24-A100\", \"Consumption-GPU-NC8as-T4\", \"D4\", \"D8\", \"D16\", \"D32\", \"E4\", \"E8\", \"E16\", \"E32\", \"NC24-A100\", \"NC48-A100\", \"NC96-A100\""
   }
   validation {
     condition = alltrue([
@@ -176,7 +208,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\", \"SystemAssigned, UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.container_app_environments : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -186,6 +226,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 12 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 5 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
